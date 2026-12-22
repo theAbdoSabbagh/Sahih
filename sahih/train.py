@@ -74,4 +74,3 @@ if __name__ == "__main__":
         data, output = Path("data/smoke"), output / "smoke"
         prepare(config, data)
     train(config, data, output)
-
