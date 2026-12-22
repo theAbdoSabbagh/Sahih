@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "seed": 42,
+  "train": 80000,
+  "dev": 1000,
+  "test": 2000,
+  "fresh": 2000,
+  "batch": 128,
+  "epochs": 6,
+  "lr": 0.00008,
+  "head_lr": 0.001,
+  "min_count": 12,
+  "edit_weight": 4,
+  "length": 128
+}
