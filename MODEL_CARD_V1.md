@@ -17,7 +17,7 @@ A small adapter for human-reviewed Modern Standard Arabic writing suggestions an
 
 ## Usage
 
-Install the Sahih source project's Python 3.10 requirements. Place `adapter.safetensors` and `config.json` together in `artifacts/` at the project root. Run `python -m sahih.infer "أبحث من كتاب جديد."` to get `أبحث عن كتاب جديد.` First load fetches the frozen base separately. This custom PyTorch adapter requires Sahih's loader and cannot be used directly with AutoModel or PEFT.
+Install the Sahih source project's Python 3.10 requirements. Place `adapter.safetensors` and `config.json` together in `artifacts/` at the project root. Run `python -m sahih.infer --folder artifacts "أبحث من كتاب جديد."` to get `أبحث عن كتاب جديد.` First load fetches the frozen base separately. This custom PyTorch adapter requires Sahih's loader and cannot be used directly with AutoModel or PEFT.
 
 ## Method
 

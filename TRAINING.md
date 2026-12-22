@@ -45,6 +45,7 @@ python -m sahih.select_v2
 python -m sahih.bench --baselines
 python -m sahih.bench
 python -m sahih.report_v2
+python -m sahih.probes
 python -m unittest -v
 python -m sahih.package_v2
 ```
@@ -57,7 +58,7 @@ Keep the split seed and both training vocabulary settings synchronized when modi
 2. **Split** — We normalize whitespace, exclude identical pairs and disallow exact reuse of any source or reference string. We take the original 2,000 test rows from upstream validation, then 1,000 development and 80,000 training rows from upstream train. The first 24,000 training pairs are identical to v1. Another 2,000 validation rows are sampled after excluding all existing strings. This second holdout is conditional on training selection and comes from the same corpus. Related passages may remain.
 3. **Labels** — We train only on equal whitespace-token counts. Each aligned pair of Arabic words becomes KEEP, an ending replacement after a common prefix of at least two characters with up to four characters removed or added, or a whole-word substitution. Edits occurring fewer than 12 times are ignored in the loss. The classifier predicts at the final WordPiece of each labeled word. Unaligned words, punctuation-attached forms and other unsupported targets do not contribute supervision. Word order errors can still lead to noisy alignments.
 4. **Training** — We fine-tune the whole encoder and a 312-class head. Cross-entropy gives an edit four times the weight of KEEP. We use AdamW, 6% linear warmup, linear decay, gradient norm clipping at 1, dropout 0.1 and bfloat16 autocast on supported GPUs. Mini trains for six epochs on the 80,000 pairs. Medium trains for four epochs with 20,000 additional unchanged training references per epoch. Each run retains the best development loss and last checkpoint. Losses measure supported labels only.
-5. **Selection** — We store float16 encoder differences against the pinned initial models and float32 classification heads. On development examples we compare the restored Mini and Medium models and two weighted averages of their logits. Mini gets 25% or 50% in the blends. The tokenizer vocabularies and learned tag order must agree. The balanced setting minimizes combined word errors across 1,000 noisy inputs and their 1,000 clean references, sweeping the edit margin from −1 to 10 in increments of 0.25. Careful uses the same model and minimizes noisy errors subject to changing at most ten clean development references and using at least the balanced margin. This target does not guarantee a 1% rate elsewhere.
+5. **Selection** — We store float16 encoder differences against the pinned initial models and float32 classification heads. On development examples we compare the restored Mini and Medium models and two weighted averages of their logits. Mini gets 25% or 50% in the blends. The tokenizer vocabularies and learned tag order must agree. The balanced setting minimizes combined word errors across 1,000 noisy inputs and their 1,000 clean references, sweeping the edit margin from −1 to 10 in increments of 0.25 plus a fallback margin of 100. Careful uses the same model and minimizes noisy errors subject to changing at most ten clean development references and using at least the balanced margin. This target does not guarantee a 1% rate elsewhere.
 6. **Inference** — A change is proposed only when the strongest non-KEEP logit beats KEEP by more than the margin and the transformation applies. All edits use the original sentence. Training truncates at 128 WordPieces. Inference uses overlapping windows with 32 tokens of overlap and favors the window with more context. Reconstruction preserves surrounding punctuation and whitespace.
 7. **Evaluation** — Frozen Arabic BERT baselines rank the original 27 candidates at masked positions with the v1 pipeline. Each uses a development-tuned copy bias from 0 through 8. These are constrained masked-LM comparisons. A randomly initialized edit head would have no meaningful mapping to correction tags. Noisy results include every word, including unsupported errors. Clean changes count reference sentences modified in a separate pass. Paired percentile intervals resample 2,000 sentence indices with replacement for each of 2,000 replicates, using seed 42.
 
@@ -69,7 +70,7 @@ Keep the split seed and both training vocabulary settings synchronized when modi
 | `artifacts/v2/` | Mini checkpoints, loss, baseline cache and comparison metrics |
 | `artifacts/v2-medium/` | Medium checkpoints and loss |
 | `artifacts/best/` | Local inference configuration and selected parameters |
-| `artifacts/release-v2/` | Upload directory, licenses, model card and SHA-256 manifest |
+| `artifacts/release-v2/` | Upload directory, inference code, licenses, model card and SHA-256 manifest |
 | [reports/v2](reports/v2/) | Versioned aggregate results, sweep and figures |
 
 Raw pairs, model checkpoints and environments are ignored by Git. Review the model card against your new scores before uploading a retrained release.
