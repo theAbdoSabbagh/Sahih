@@ -2,45 +2,65 @@
 language:
 - ar
 license: mit
-base_model: asafaya/bert-mini-arabic
+base_model:
+- asafaya/bert-medium-arabic
+- asafaya/bert-mini-arabic
 datasets:
 - alsubari/arabic-grammar-errors
 tags:
 - grammatical-error-correction
-- adapter
 - pytorch
+- arabic
 ---
 
-# Sahih • صحيح
+# Sahih v2 • صحيح
 
-A small adapter for human-reviewed Modern Standard Arabic writing suggestions and grammar correction research. It replaces words within a fixed set of 27 forms, mainly prepositions and other function words.
+Sahih suggests Modern Standard Arabic word corrections. Use it for human-reviewed proofreading and research. It can introduce mistakes, especially in already correct text.
 
-## Usage
+## Run a downloaded release
 
-Install the Sahih source project's Python 3.10 requirements. Place `adapter.safetensors` and `config.json` together in `artifacts/` at the project root. Run `python -m sahih.infer "أبحث من كتاب جديد."` to get `أبحث عن كتاب جديد.` First load fetches the frozen base separately. This custom PyTorch adapter requires Sahih's loader and cannot be used directly with AutoModel or PEFT.
+The Hub bundle contains the loader and local demo. From the downloaded directory use Python 3.10 and uv.
 
-## Method
+```sh
+uv venv --python 3.10
+uv pip install -r requirements.txt
+uv run --no-project python -m sahih.infer "يعتمد النجاح من العمل الجاد."
+uv run --no-project python -m sahih.infer --mode careful "هذه كتاب مفيد."
+uv run --no-project python -m sahih.demo
+```
 
-[Arabic BERT Mini](https://huggingface.co/asafaya/bert-mini-arabic/tree/aa66a0dafdb30f08882b4f0603a81c74af3d7ba1) sees one masked word per window of up to 64 tokens. A rank-32 update to its masked language prediction transform and a 27 × 27 table of source-specific biases are learned jointly (17,113 parameters). Decoding adds 2 to the logit for keeping the original word. Predictions use the original surrounding words independently.
+The first example produced `يعتمد النجاح على العمل الجاد.` in balanced mode. Open the demo at http://127.0.0.1:8765/. Keep the release files together. The custom loader downloads two pinned base models and adds the stored changes locally. The files are not standalone Transformers or PEFT checkpoints.
 
-## Data and training
+## Architecture and training
 
-[alsubari/arabic-grammar-errors](https://huggingface.co/datasets/alsubari/arabic-grammar-errors/tree/a864d405dff4513e2da3050c763225a098b87f81) supplies paired text. We reserved 2,000 validation rows for testing and sampled 1,000 development and 24,000 training pairs from train, excluding identical pairs and repeated whitespace-normalized strings. Only equal-length training pairs and aligned in-vocabulary positions contribute labels. Training used 70,164 positions, seed 42, AdamW at 0.003, batches of 96 and 10 epochs on an RTX 3060 laptop GPU. Epoch 8 minimized development cross-entropy.
+A weighted average of edit scores combines [Arabic BERT Medium](https://huggingface.co/asafaya/bert-medium-arabic/tree/231aafad19edf94428ab270742008ca5bd334e8e) (75%) and [Mini](https://huggingface.co/asafaya/bert-mini-arabic/tree/aa66a0dafdb30f08882b4f0603a81c74af3d7ba1) (25%). The two taggers contain 42,027,320 and 11,563,320 parameters. Each predicts 120 replacement words, 191 suffix transformations or KEEP. The release stores float16 encoder differences and float32 classifier heads in safetensors.
 
-## Evaluation
+[alsubari/arabic-grammar-errors](https://huggingface.co/datasets/alsubari/arabic-grammar-errors/tree/a864d405dff4513e2da3050c763225a098b87f81) provided 80,000 equal-length training pairs and 1,000 development pairs. Medium also trained on 20,000 unchanged references sampled from training. Exact whitespace-normalized strings never cross splits. The data split seed was 42. Minimal edit frequency was 12. Training uses aligned standalone Arabic words, truncation at 128 WordPieces, weighted cross-entropy (4× for edits) and AdamW. Both encoders were fully fine-tuned on an RTX 3060 Laptop GPU.
 
-All 50,931 reference words count toward corpus word error rate (WER). Each model's keep bias was chosen on development pairs and their clean references. Clean changes count references modified on a separate pass.
+| Run | Seed | Batch | Encoder LR | Head LR | Selected epoch |
+|---|---:|---:|---:|---:|---:|
+| Mini | 42 | 128 | 0.00008 | 0.001 | 4 of 6 |
+| Medium | 73 | 96 | 0.00005 | 0.001 | 2 of 4 |
 
-| System | WER ↓ | Exact match ↑ | Clean changes ↓ |
-|---|---:|---:|---:|
-| Copy | 5.42% | 0.00% | 0/2,000 |
-| Frozen base, bias 6 | 4.53% | 16.40% | 24/2,000 |
-| Sahih, bias 2 | 4.41% | 18.55% | 14/2,000 |
+Development loss selected checkpoints. Development errors on noisy and clean inputs selected the blend and balanced margin of 3.25. Careful uses a 5.0 margin to reduce edits. The 1% clean-change development target can be exceeded on new text.
+
+## Measured results
+
+Each test contains 2,000 erroneous pairs from upstream validation. WER is total whitespace-word edit distance divided by reference word count. Exact is the fraction matching the entire reference. Clean changes count modified references in a separate pass. Frozen baselines use masked-word prediction over the 27 v1 candidates. The reported v2 scores use the distributed compressed format.
+
+| System | Original WER ↓ | Exact ↑ | Clean changes ↓ | Fresh WER ↓ | Exact ↑ | Clean changes ↓ |
+|---|---:|---:|---:|---:|---:|---:|
+| Copy input | 5.42% | 0.00% | 0 | 5.30% | 0.00% | 0 |
+| Frozen Mini | 4.53% | 16.40% | 24 | 4.48% | 15.35% | 36 |
+| Frozen Medium | 4.27% | 21.70% | 25 | 4.22% | 20.25% | 24 |
+| Sahih v1 | 4.41% | 18.55% | 14 | 4.38% | 17.00% | 16 |
+| v2 careful | 2.95% | 46.00% | 12 | 2.93% | 44.95% | 25 |
+| **v2 balanced** | **2.54%** | **54.45%** | 49 | **2.53%** | **52.90%** | 83 |
 
 ## Limitations
 
-Every scored input differs from its reference. Real error rates, dialects and specialist domains may yield different results. Upstream provenance is sparse. Repetition suggests artificial noise. Near duplicates may remain. Sahih misses agreement errors, can introduce semantic errors and cannot insert or delete words. Diacritics and attached clitics can prevent matching. Review suggestions before use.
+Both tests use one corpus with repetitive substitutions and sparse provenance. These results do not establish accuracy on natural writing or dialects. Some references can be imperfect. The model can substitute words and change endings but cannot insert, delete or reorder whole words. It misses some verb and number agreement errors. It may alter meaning. Review changes before use.
 
-## Licensing
+## Attribution
 
-MIT covers Sahih's adapter and code. The dataset card declares MIT. The [Arabic-BERT project](https://github.com/alisafaya/Arabic-BERT/blob/master/LICENSE) uses MIT, but its Hub card does not declare a separate weight license. No upstream checkpoint or training text is included.
+Sahih's original code and contributions use MIT. The dataset card declares MIT. The [Arabic-BERT project](https://github.com/alisafaya/Arabic-BERT/blob/master/LICENSE) publishes an MIT notice. The upstream Hub cards omit separate weight license metadata. The pretrained checkpoints are fetched separately. Cite the [dataset](https://doi.org/10.57967/hf/8000), [Arabic-BERT](https://github.com/alisafaya/Arabic-BERT) and the Sahih v2 release used.
