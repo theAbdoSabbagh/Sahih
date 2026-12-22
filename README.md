@@ -11,15 +11,13 @@ From the repository root, use Python 3.10 and [uv](https://docs.astral.sh/uv/). 
 ```powershell
 uv venv --python 3.10
 .\.venv\Scripts\Activate.ps1
+# Optional for the tested NVIDIA setup, before installing requirements
+# uv pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cu128
 uv pip install -r requirements.txt
 $env:PYTHONUTF8 = "1"
 ```
 
-For the tested Windows CUDA setup, install the GPU build **before** installing requirements. The default Windows PyTorch wheel runs on CPU.
-
-```powershell
-uv pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cu128
-```
+The default Windows PyTorch wheel runs on CPU. Uncomment the CUDA line above for a compatible NVIDIA setup.
 
 Git excludes weights. To use a published Sahih release, place its `config.json` and `adapter.safetensors` in `artifacts/`. Otherwise run the training recipe below first. The base downloads automatically on first use.
 
