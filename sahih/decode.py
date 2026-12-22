@@ -26,6 +26,12 @@ def render(text, edits, margin):
 
 
 class Predictor(Tagger):
+    def forward(self, ids):
+        logits = super().forward(ids)
+        if hasattr(self, "auxiliary"):
+            logits = torch.lerp(logits, self.auxiliary(ids), self.cfg["mini_share"])
+        return logits
+
     @torch.inference_mode()
     def candidates(self, texts):
         results = []
@@ -71,5 +77,20 @@ class Predictor(Tagger):
 
 def load_tagger(folder, cfg):
     model = Predictor(cfg)
-    model.load_state_dict(load_file(folder / "tagger.safetensors"))
+    if cfg.get("delta"):
+        restore(model, folder / "primary.safetensors")
+        if cfg.get("mini_share", 0):
+            model.auxiliary = Tagger(dict(cfg, backbone="mini"))
+            restore(model.auxiliary, folder / "mini.safetensors")
+    else:
+        model.load_state_dict(load_file(folder / "tagger.safetensors"))
     return model.to("cuda" if torch.cuda.is_available() else "cpu").eval()
+
+
+def restore(model, path):
+    """Apply stored changes to the pinned encoder. Classifier weights are absolute."""
+    state = load_file(path)
+    for key, value in model.state_dict().items():
+        if key.startswith("encoder."):
+            state[key] = value + state[key].float()
+    model.load_state_dict(state)
