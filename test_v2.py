@@ -86,3 +86,19 @@ class Release(unittest.TestCase):
     def test_modes(self):
         self.assertGreaterEqual(self.model.cfg["careful"], self.model.cfg["balanced"])
         self.assertTrue(self.model.cfg["delta"])
+
+    def test_arabic_api_offsets(self):
+        from unittest.mock import patch
+
+        from sahih.demo import Request, suggest
+
+        text = "🌙  هذا فتاة جميلة.\nأبحث من كتاب جديد."
+        with patch("sahih.demo.get_model", return_value=self.model):
+            response = suggest(Request(text=text))
+        rebuilt = text
+        for edit in reversed(response["changes"]):
+            start, end = edit["start"], edit["end"]
+            self.assertEqual(text[start:end], edit["before"])
+            rebuilt = rebuilt[:start] + edit["after"] + rebuilt[end:]
+        self.assertEqual(response["correction"], rebuilt)
+        self.assertEqual(rebuilt, self.model.predict([text])[0])
