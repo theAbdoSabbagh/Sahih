@@ -83,13 +83,13 @@ class Predictor(Tagger):
         return [render(t, e, margin) for t, e in zip(texts, self.candidates(texts))]
 
 
-def load_tagger(folder, cfg):
+def load_tagger(folder, cfg, primary=None, auxiliary=None):
     model = Predictor(cfg)
     if cfg.get("delta"):
-        restore(model, folder / "primary.safetensors")
+        restore(model, primary or folder / "primary.safetensors")
         if cfg.get("mini_share", 0):
             model.auxiliary = Tagger(dict(cfg, backbone="mini"))
-            restore(model.auxiliary, folder / "mini.safetensors")
+            restore(model.auxiliary, auxiliary or folder / "mini.safetensors")
     else:
         model.load_state_dict(load_file(folder / "tagger.safetensors"))
     return model.to("cuda" if torch.cuda.is_available() else "cpu").eval()

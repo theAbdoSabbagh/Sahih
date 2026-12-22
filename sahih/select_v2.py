@@ -31,7 +31,7 @@ def export(folder, dest):
 def sweep(model, texts, refs):
     proposed = model.candidates(texts)
     rows = []
-    for step in range(-4, 41):
+    for step in [*range(-4, 41), 400]:
         margin = step / 4
         pred = [render(t, e, margin) for t, e in zip(texts, proposed)]
         noisy = score(refs, pred[: len(refs)])
@@ -65,10 +65,7 @@ def select():
             small if share == 1 else large, delta=True, mini_share=0 if share == 1 else share
         )
         primary = MINI if share == 1 else MEDIUM
-        copyfile(primary / "delta.safetensors", OUT / "primary.safetensors")
-        if 0 < share < 1:
-            copyfile(MINI / "delta.safetensors", OUT / "mini.safetensors")
-        model = load_tagger(OUT, cfg)
+        model = load_tagger(OUT, cfg, primary / "delta.safetensors", MINI / "delta.safetensors")
         trials[share] = sweep(model, dev + refs, refs)
         print(share, min(trials[share], key=lambda r: r["total"]), flush=True)
         del model
@@ -87,6 +84,8 @@ def select():
     )
     primary = MINI if share == 1 else MEDIUM
     copyfile(primary / "delta.safetensors", OUT / "primary.safetensors")
+    if 0 < share < 1:
+        copyfile(MINI / "delta.safetensors", OUT / "mini.safetensors")
     cfg = dict(
         small if share == 1 else large,
         delta=True,
