@@ -13,7 +13,7 @@ def package():
     files = {
         "adapter.safetensors": folder / "adapter.safetensors",
         "config.json": folder / "config.json",
-        "README.md": Path("MODEL_CARD.md"),
+        "README.md": Path("MODEL_CARD_V1.md"),
         "LICENSE": Path("LICENSE"),
         "THIRD_PARTY_LICENSE": Path("THIRD_PARTY_LICENSE"),
     }
