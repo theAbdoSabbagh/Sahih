@@ -7,7 +7,7 @@ import torch
 from torch import nn
 from transformers import BertForMaskedLM, BertTokenizerFast
 
-from .download import base
+from .download import base, medium
 
 
 def read(path):
@@ -17,12 +17,14 @@ def read(path):
 class Corrector(nn.Module):
     def __init__(self, cfg):
         super().__init__()
-        base()
+        larger = cfg.get("backbone") == "medium"
+        (medium if larger else base)()
+        path = "data/medium" if larger else "data/base"
         self.cfg = cfg
         self.words = cfg["words"].split()
         self.ids = {w: i for i, w in enumerate(self.words)}
-        self.tokenizer = BertTokenizerFast.from_pretrained("data/base")
-        self.lm = BertForMaskedLM.from_pretrained("data/base").eval().requires_grad_(False)
+        self.tokenizer = BertTokenizerFast.from_pretrained(path)
+        self.lm = BertForMaskedLM.from_pretrained(path).eval().requires_grad_(False)
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.lm.to(self.device)
         pred = self.lm.cls.predictions
@@ -83,13 +85,23 @@ class Corrector(nn.Module):
         return logits + self.adapter.prior(source) if tuned else logits
 
     @torch.no_grad()
-    def predict(self, texts, tuned=True, margin=0.0):
+    def rank(self, texts, tuned=True):
         all_sites = [list(self.sites(t)) for t in texts]
         flat = [s for row in all_sites for s in row]
         if not flat:
-            return list(texts)
+            return all_sites, None, None
         h, source = self.encode(flat)
         logits = self(h, source, tuned)
+        return all_sites, logits, source
+
+    def predict(self, texts, tuned=True, margin=0.0):
+        return self.decode(texts, self.rank(texts, tuned), margin)
+
+    def decode(self, texts, ranked, margin):
+        all_sites, scores, source = ranked
+        if scores is None:
+            return list(texts)
+        logits = scores.clone()
         logits[torch.arange(len(source), device=self.device), source] += margin
         choices = iter(logits.argmax(1).tolist())
         outputs = []
