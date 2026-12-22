@@ -1,0 +1,146 @@
+{
+  "test": {
+    "copy": {
+      "errors": 2763,
+      "words": 50931,
+      "wer": 5.4249867467750486,
+      "exact": 0.0,
+      "matches": 0,
+      "clean_changed": 0,
+      "improved": 0,
+      "worsened": 0
+    },
+    "v1": {
+      "errors": 2244,
+      "words": 50931,
+      "wer": 4.405961006067032,
+      "exact": 18.55,
+      "matches": 371,
+      "clean_changed": 14,
+      "improved": 498,
+      "worsened": 6
+    },
+    "base_mini": {
+      "errors": 2309,
+      "words": 50931,
+      "wer": 4.533584653747226,
+      "exact": 16.4,
+      "matches": 328,
+      "clean_changed": 24,
+      "improved": 438,
+      "worsened": 14,
+      "margin": 6
+    },
+    "base_medium": {
+      "errors": 2174,
+      "words": 50931,
+      "wer": 4.26852015471913,
+      "exact": 21.7,
+      "matches": 434,
+      "clean_changed": 25,
+      "improved": 568,
+      "worsened": 15,
+      "margin": 6
+    },
+    "balanced": {
+      "errors": 1294,
+      "words": 50931,
+      "wer": 2.5406923092026465,
+      "exact": 54.45,
+      "matches": 1089,
+      "clean_changed": 49,
+      "improved": 1289,
+      "worsened": 10,
+      "wer_gain_ci95": [
+        1.7570415394996834,
+        1.9739809174697345
+      ]
+    },
+    "careful": {
+      "errors": 1505,
+      "words": 50931,
+      "wer": 2.9549783039798942,
+      "exact": 46.0,
+      "matches": 920,
+      "clean_changed": 12,
+      "improved": 1120,
+      "worsened": 5,
+      "wer_gain_ci95": [
+        1.348878867385857,
+        1.5596204833710905
+      ]
+    }
+  },
+  "fresh": {
+    "copy": {
+      "errors": 2709,
+      "words": 51156,
+      "wer": 5.295566502463054,
+      "exact": 0.0,
+      "matches": 0,
+      "clean_changed": 0,
+      "improved": 0,
+      "worsened": 0
+    },
+    "v1": {
+      "errors": 2242,
+      "words": 51156,
+      "wer": 4.382672609273595,
+      "exact": 17.0,
+      "matches": 340,
+      "clean_changed": 16,
+      "improved": 446,
+      "worsened": 7
+    },
+    "base_mini": {
+      "errors": 2291,
+      "words": 51156,
+      "wer": 4.478458049886621,
+      "exact": 15.35,
+      "matches": 307,
+      "clean_changed": 36,
+      "improved": 411,
+      "worsened": 19,
+      "margin": 6
+    },
+    "base_medium": {
+      "errors": 2161,
+      "words": 51156,
+      "wer": 4.22433341152553,
+      "exact": 20.25,
+      "matches": 405,
+      "clean_changed": 24,
+      "improved": 525,
+      "worsened": 11,
+      "margin": 6
+    },
+    "balanced": {
+      "errors": 1296,
+      "words": 51156,
+      "wer": 2.533427163969036,
+      "exact": 52.9,
+      "matches": 1058,
+      "clean_changed": 83,
+      "improved": 1226,
+      "worsened": 20,
+      "wer_gain_ci95": [
+        1.7408360656894324,
+        1.9649249054632134
+      ]
+    },
+    "careful": {
+      "errors": 1497,
+      "words": 51156,
+      "wer": 2.926342950973493,
+      "exact": 44.95,
+      "matches": 899,
+      "clean_changed": 25,
+      "improved": 1060,
+      "worsened": 1,
+      "wer_gain_ci95": [
+        1.351904798973476,
+        1.5585033327663331
+      ]
+    }
+  }
+}
