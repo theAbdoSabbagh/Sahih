@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>صحيح | Sahih</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6f0;color:#153b35;font:18px/1.7 system-ui,sans-serif}
+main{width:min(90%,830px);margin:6vh auto}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:42px;letter-spacing:-1px;margin:0}small,label,output,footer{font-size:15px;color:#51685d}
+header{border-bottom:1px solid #d4ddd7;padding-bottom:16px}
+form,section{padding:22px;background:white;border-radius:18px;border:1px solid #dae0da;margin:18px 0}
+textarea,#result{font:22px/1.9 system-ui;width:100%;color:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+textarea{display:block;border:0;margin:10px 0;resize:vertical;min-height:132px}
+textarea:focus{outline:2px solid #a3d5bd;border-radius:6px}
+button,select{font:inherit;cursor:pointer;border:1px solid #c5d7cd;color:#145649;background:white;border-radius:10px;padding:6px 15px}
+button[type=submit]{background:#125748;color:white;padding:8px 28px}
+button:hover{filter:brightness(.95)}button:disabled{opacity:.6}
+#result{margin:10px 0}mark{color:#045743;background:#d2f4df;border-radius:4px;padding:0 2px}
+#edits{display:flex;gap:10px;flex-wrap:wrap}#edits span{background:#f6f6f0;border-radius:8px;padding:4px 12px}
+del{color:#984a35}a{color:inherit}
+</style>
+<main>
+<header><h1>صحيح</h1><small dir="ltr">SAHIH / 02</small></header>
+<p>راجع حروف الجر وصيغ الكلمات في نصّك العربي.</p>
+<form>
+<nav><label for="sentence">النص الأصلي</label><output id="count"></output></nav>
+<textarea required maxlength="2000" rows="3" id="sentence">هذا فتاة جميلة. أبحث من كتاب جديد.</textarea>
+<nav><select aria-label="أسلوب التصحيح" id="mode"><option value="balanced">متوازن</option>
+<option value="careful">متحفّظ · تعديلات أقل</option></select>
+<button type="submit">راجع النص</button></nav>
+</form>
+<section aria-live="polite">
+<nav><strong id="status">النص المقترح</strong><button id="copy" hidden>نسخ</button></nav>
+<div id="result"></div><div id="edits"></div>
+</section>
+<footer>تُعالَج النصوص محليًا. راجع الاقتراحات قبل اعتمادها.<a href="/docs">API</a></footer>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const input = byId('sentence'), result = byId('result'), copy = byId('copy');
+const submit = document.querySelector('button[type=submit]');
+let revision = 0;
+function reset(){
+ revision++;
+ byId('count').textContent = input.value.length + ' / 2000';
+ copy.hidden = true;
+ result.replaceChildren();
+ byId('edits').replaceChildren();
+ byId('status').textContent = 'النص المقترح';
+}
+input.oninput = byId('mode').onchange = reset;
+reset();
+copy.onclick = async () => {
+ try {await navigator.clipboard.writeText(result.textContent); copy.textContent='تم النسخ'}
+ catch {copy.textContent='انسخ يدويًا'}
+};
+document.querySelector('form').onsubmit = async event => {
+ event.preventDefault();
+ reset();
+ const request = revision, text = input.value;
+ submit.disabled = true;
+ byId('status').textContent = 'جارٍ التحليل…';
+ try {
+  const response = await fetch('/correct', {method:'POST',headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({text,mode:byId('mode').value})});
+  if(!response.ok) throw Error();
+  const data = await response.json();
+  if(request !== revision) return;
+  const chars = Array.from(text);
+  let cursor = 0;
+  for(const change of data.changes){
+   const mark = document.createElement('mark');
+   mark.textContent = change.after;
+   result.append(chars.slice(cursor,change.start).join(''),mark);
+   cursor = change.end;
+   const pair = document.createElement('span'), old = document.createElement('del');
+   old.textContent = change.before;
+   pair.append(old,' ← ',change.after);
+   byId('edits').append(pair);
+  }
+  result.append(chars.slice(cursor).join(''));
+  byId('status').textContent = data.changes.length ? 'التعديلات المقترحة · '+data.changes.length : 'لا توجد اقتراحات';
+  copy.hidden = false;
+  copy.textContent = 'نسخ';
+ } catch {
+  if(request === revision) byId('status').textContent='تعذر تحليل النص. حاول مرة أخرى.';
+ } finally {submit.disabled=false}
+};
+</script>
+</html>
