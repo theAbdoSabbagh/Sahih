@@ -3,17 +3,19 @@ import torch
 from torch import nn
 from transformers import BertModel, BertTokenizerFast
 
-from .download import base
+from .download import base, medium
 from .edits import aligned
 
 
 class Tagger(nn.Module):
     def __init__(self, cfg):
         super().__init__()
-        base()
+        larger = cfg.get("backbone") == "medium"
+        (medium if larger else base)()
+        path = "data/medium" if larger else "data/base"
         self.cfg = cfg
-        self.tokenizer = BertTokenizerFast.from_pretrained("data/base")
-        self.encoder = BertModel.from_pretrained("data/base", add_pooling_layer=False)
+        self.tokenizer = BertTokenizerFast.from_pretrained(path)
+        self.encoder = BertModel.from_pretrained(path, add_pooling_layer=False)
         self.dropout = nn.Dropout(0.1)
         self.head = nn.Linear(self.encoder.config.hidden_size, len(cfg["tags"]))
 
