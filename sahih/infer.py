@@ -8,7 +8,7 @@ from safetensors.torch import load_file
 from .model import Corrector, read
 
 
-def load(folder=Path("artifacts/v2")):
+def load(folder=Path("artifacts/best")):
     torch.set_num_threads(4)
     cfg = read(folder / "config.json")
     if cfg.get("version") == 2:
@@ -19,15 +19,17 @@ def load(folder=Path("artifacts/v2")):
     return model.eval()
 
 
-def correct(model, text):
-    return model.predict([text], margin=model.cfg.get("margin", 0))[0]
+def correct(model, text, mode="balanced"):
+    margin = model.cfg.get(mode, model.cfg.get("margin", 0))
+    return model.predict([text], margin=margin)[0]
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("texts", nargs="+")
-    parser.add_argument("--folder", type=Path, default=Path("artifacts/v2"))
+    parser.add_argument("--folder", type=Path, default=Path("artifacts/best"))
+    parser.add_argument("--mode", choices=["balanced", "careful"], default="balanced")
     args = parser.parse_args()
     model = load(args.folder)
     for sentence in args.texts:
-        print(correct(model, sentence))
+        print(correct(model, sentence, args.mode))
