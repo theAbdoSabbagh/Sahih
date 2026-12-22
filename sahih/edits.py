@@ -1,4 +1,5 @@
 """Induce a compact edit vocabulary from training pairs only."""
+
 import re
 from collections import Counter
 from os.path import commonprefix
@@ -12,7 +13,7 @@ def script(src, dst):
         return KEEP
     stem = commonprefix([src, dst])
     if len(stem) >= 2 and max(len(src), len(dst)) - len(stem) <= 4:
-        return src[len(stem):] + ">" + dst[len(stem):]
+        return src[len(stem) :] + ">" + dst[len(stem) :]
     return ":" + dst
 
 

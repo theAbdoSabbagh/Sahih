@@ -1,4 +1,5 @@
 """Compare compressed checkpoints using development text only."""
+
 import json
 from pathlib import Path
 from shutil import copyfile
@@ -33,11 +34,18 @@ def sweep(model, texts, refs):
     for step in range(-4, 41):
         margin = step / 4
         pred = [render(t, e, margin) for t, e in zip(texts, proposed)]
-        noisy = score(refs, pred[:len(refs)])
-        clean = score(refs, pred[len(refs):])
-        rows.append(dict(margin=margin, errors=noisy["errors"], matches=noisy["matches"],
-                         clean_errors=clean["errors"], changed=len(refs) - clean["matches"],
-                         total=noisy["errors"] + clean["errors"]))
+        noisy = score(refs, pred[: len(refs)])
+        clean = score(refs, pred[len(refs) :])
+        rows.append(
+            {
+                "margin": margin,
+                "errors": noisy["errors"],
+                "matches": noisy["matches"],
+                "clean_errors": clean["errors"],
+                "changed": len(refs) - clean["matches"],
+                "total": noisy["errors"] + clean["errors"],
+            }
+        )
     return rows
 
 
@@ -53,8 +61,9 @@ def select():
     dev, refs = zip(*read("data/v2/dev.json"))
     trials = {}
     for share in (0, 0.25, 0.5, 1):
-        cfg = dict(small if share == 1 else large, delta=True,
-                   mini_share=0 if share == 1 else share)
+        cfg = dict(
+            small if share == 1 else large, delta=True, mini_share=0 if share == 1 else share
+        )
         primary = MINI if share == 1 else MEDIUM
         copyfile(primary / "delta.safetensors", OUT / "primary.safetensors")
         if 0 < share < 1:
@@ -63,16 +72,29 @@ def select():
         trials[share] = sweep(model, dev + refs, refs)
         print(share, min(trials[share], key=lambda r: r["total"]), flush=True)
         del model
-    share, best = min(((s, r) for s, rows in trials.items() for r in rows),
-                      key=lambda pair: (pair[1]["total"], pair[1]["changed"]))
+    share, best = min(
+        ((s, r) for s, rows in trials.items() for r in rows),
+        key=lambda pair: (pair[1]["total"], pair[1]["changed"]),
+    )
     # Target at most 1% changed clean references on development data.
-    careful = min((r for r in trials[share] if r["changed"] <= len(refs) // 100
-                   and r["margin"] >= best["margin"]),
-                  key=lambda r: (r["errors"], r["changed"]))
+    careful = min(
+        (
+            r
+            for r in trials[share]
+            if r["changed"] <= len(refs) // 100 and r["margin"] >= best["margin"]
+        ),
+        key=lambda r: (r["errors"], r["changed"]),
+    )
     primary = MINI if share == 1 else MEDIUM
     copyfile(primary / "delta.safetensors", OUT / "primary.safetensors")
-    cfg = dict(small if share == 1 else large, delta=True, mini_share=0 if share == 1 else share,
-               margin=best["margin"], balanced=best["margin"], careful=careful["margin"])
+    cfg = dict(
+        small if share == 1 else large,
+        delta=True,
+        mini_share=0 if share == 1 else share,
+        margin=best["margin"],
+        balanced=best["margin"],
+        careful=careful["margin"],
+    )
     for path, data in [(OUT / "config.json", cfg), (MINI / "selection.json", trials)]:
         path.write_text(json.dumps(data, indent=2, ensure_ascii=False), "utf8")
     print("Selected", share, best, careful)

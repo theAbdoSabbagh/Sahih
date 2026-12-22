@@ -1,4 +1,6 @@
 """Sahih v2 edit and end-to-end invariants."""
+
+import itertools
 import unittest
 from pathlib import Path
 
@@ -11,8 +13,13 @@ from sahih.model import read
 
 class Transformations(unittest.TestCase):
     def test_round_trip(self):
-        for old, new in [("قلمان", "قلم"), ("جميل", "جميلة"), ("هذا", "هذه"),
-                         ("ذهب", "ذهب"), ("على", "من")]:
+        for old, new in [
+            ("قلمان", "قلم"),
+            ("جميل", "جميلة"),
+            ("هذا", "هذه"),
+            ("ذهب", "ذهب"),
+            ("على", "من"),
+        ]:
             self.assertEqual(apply(old, script(old, new)), new)
 
     def test_transfer(self):
@@ -26,8 +33,9 @@ class Transformations(unittest.TestCase):
         self.assertEqual(vocabulary(rows, 2), [KEEP, ":عن"])
 
     def test_alignment(self):
-        self.assertEqual(list(aligned("هذا  بيت .", "هذه دار .")),
-                         [(3, script("هذا", "هذه")), (8, ":دار")])
+        self.assertEqual(
+            list(aligned("هذا  بيت .", "هذه دار .")), [(3, script("هذا", "هذه")), (8, ":دار")]
+        )
 
     def test_unicode_spans_and_margin(self):
         text = "🌙  هذا، في\n"
@@ -55,7 +63,7 @@ class Data(unittest.TestCase):
             legacy = Path(f"data/splits/{name}.json")
             if legacy.exists():
                 old = read(legacy)
-                self.assertEqual(rows[:len(old)], old)
+                self.assertEqual(rows[: len(old)], old)
         self.assertEqual(len(seen), 2 * sum(cfg[k] for k in ("train", "dev", "test", "fresh")))
 
 
@@ -72,8 +80,8 @@ class Release(unittest.TestCase):
     def test_long_windows(self):
         text = "هذا فتاة جميلة. " * 90
         edits = self.model.candidates([text])[0]
-        self.assertTrue(all(a.end <= b.start for a, b in zip(edits, edits[1:])))
-        self.assertTrue(any(e.start > len(text) * .8 for e in edits))
+        self.assertTrue(all(a.end <= b.start for a, b in itertools.pairwise(edits)))
+        self.assertTrue(any(e.start > len(text) * 0.8 for e in edits))
 
     def test_modes(self):
         self.assertGreaterEqual(self.model.cfg["careful"], self.model.cfg["balanced"])

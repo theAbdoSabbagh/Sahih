@@ -1,4 +1,5 @@
 """Decode edits against original spans, including overlapping long-text windows."""
+
 from dataclasses import dataclass
 
 import torch
@@ -20,7 +21,7 @@ def render(text, edits, margin):
     parts, cursor = [], 0
     for edit in edits:
         if edit.gain > margin:
-            parts.extend([text[cursor:edit.start], edit.word])
+            parts.extend([text[cursor : edit.start], edit.word])
             cursor = edit.end
     return "".join(parts) + text[cursor:]
 
@@ -36,13 +37,20 @@ class Predictor(Tagger):
     def candidates(self, texts):
         results = []
         for i in range(0, len(texts), self.cfg["batch"]):
-            results.extend(self._chunk(texts[i:i + self.cfg["batch"]]))
+            results.extend(self._chunk(texts[i : i + self.cfg["batch"]]))
         return results
 
     def _chunk(self, texts):
-        enc = self.tokenizer(list(texts), max_length=self.cfg["length"], truncation=True,
-                             stride=32, return_overflowing_tokens=True, padding=True,
-                             return_offsets_mapping=True, return_tensors="pt")
+        enc = self.tokenizer(
+            list(texts),
+            max_length=self.cfg["length"],
+            truncation=True,
+            stride=32,
+            return_overflowing_tokens=True,
+            padding=True,
+            return_offsets_mapping=True,
+            return_tensors="pt",
+        )
         ids = enc.input_ids.to(self.head.weight.device)
         logits = self(ids)
         best, labels = logits[:, :, 1:].max(-1)

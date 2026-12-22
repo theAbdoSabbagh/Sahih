@@ -1,4 +1,5 @@
 """Load Sahih v2 or an explicit v1 adapter folder."""
+
 import argparse
 from pathlib import Path
 
@@ -13,6 +14,7 @@ def load(folder=Path("artifacts/best")):
     cfg = read(folder / "config.json")
     if cfg.get("version") == 2:
         from .decode import load_tagger
+
         return load_tagger(folder, cfg)
     model = Corrector(cfg)
     model.adapter.load_state_dict(load_file(folder / "adapter.safetensors"))

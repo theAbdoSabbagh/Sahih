@@ -8,5 +8,5 @@ def score(refs, predictions):
     errors = sum(Levenshtein.distance(r.split(), p.split()) for r, p in zip(refs, predictions))
     words = sum(len(r.split()) for r in refs)
     exact = sum(r == p for r, p in zip(refs, predictions))
-    return dict(errors=errors, words=words, wer=100 * errors / words,
-                exact=100 * exact / len(refs), matches=exact)
+    return {"errors": errors, "words": words, "wer": 100 * errors / words,
+                "exact": 100 * exact / len(refs), "matches": exact}

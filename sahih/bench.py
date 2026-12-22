@@ -1,4 +1,5 @@
 """Benchmark against copy, frozen masked-LM baselines, and the calibrated v1."""
+
 import argparse
 import json
 from pathlib import Path
@@ -20,7 +21,7 @@ def pairs(name):
 
 
 def measure(texts, refs, outputs):
-    pred, clean = outputs[:len(texts)], outputs[len(texts):]
+    pred, clean = outputs[: len(texts)], outputs[len(texts) :]
     result = score(refs, pred)
     result["clean_changed"] = sum(x != y for x, y in zip(refs, clean))
     result["improved"] = result["worsened"] = 0
@@ -49,8 +50,9 @@ def baselines():
         model = Corrector(dict(legacy.cfg, backbone=size)).eval()
         ranked = model.rank(dev + gold, tuned=False)
         margins = range(9)
-        margin = min(margins, key=lambda m: score(
-            gold + gold, model.decode(dev + gold, ranked, m))["errors"])
+        margin = min(
+            margins, key=lambda m: score(gold + gold, model.decode(dev + gold, ranked, m))["errors"]
+        )
         for name in TESTS:
             src, refs = pairs(name)
             pred = model.predict(src + refs, tuned=False, margin=margin)

@@ -1,4 +1,5 @@
 """End-to-end Arabic edit tagger training."""
+
 import argparse
 import csv
 import json
@@ -35,10 +36,13 @@ def train(cfg, data, out):
     print("Batches", len(batches), len(valid), flush=True)
     weights = torch.full((len(cfg["tags"]),), float(cfg["edit_weight"]), device=device)
     weights[0] = 1
-    opt = torch.optim.AdamW([
-        {"params": model.encoder.parameters(), "lr": cfg["lr"]},
-        {"params": model.head.parameters(), "lr": cfg["head_lr"]},
-    ], fused=device == "cuda")
+    opt = torch.optim.AdamW(
+        [
+            {"params": model.encoder.parameters(), "lr": cfg["lr"]},
+            {"params": model.head.parameters(), "lr": cfg["head_lr"]},
+        ],
+        fused=device == "cuda",
+    )
     steps = len(batches) * cfg["epochs"]
     scheduler = get_linear_schedule_with_warmup(opt, int(steps * 0.06), steps)
 
@@ -48,7 +52,10 @@ def train(cfg, data, out):
         count = torch.zeros((), device=device)
         for x, y in split:
             x, y = x.to(device), y.to(device).flatten()
-            with torch.set_grad_enabled(training), torch.autocast(device, torch.bfloat16, enabled=amp):
+            with (
+                torch.set_grad_enabled(training),
+                torch.autocast(device, torch.bfloat16, enabled=amp),
+            ):
                 logits = model(x).flatten(0, 1)
                 loss = cross_entropy(logits, y, weight=weights, reduction="sum")
                 n = (y == 0).sum() + (y > 0).sum() * cfg["edit_weight"]

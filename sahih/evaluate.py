@@ -17,7 +17,7 @@ def evaluate():
         name = "sahih" if tuned else "base"
         # Equal weight for a corrupted sentence and its clean counterpart.
         losses = {}
-        for margin in range(0, 9):
+        for margin in range(9):
             pred = model.predict(dev + gold, tuned, margin)
             losses[margin] = score(gold + gold, pred)["errors"]
         margin = min(losses, key=losses.get)

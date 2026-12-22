@@ -1,4 +1,5 @@
 """Create a dedicated Hub directory containing only selected deltas and metadata."""
+
 import hashlib
 import json
 from pathlib import Path
@@ -10,13 +11,17 @@ def package():
     cfg = json.loads((src / "config.json").read_text("utf8"))
     if not cfg.get("delta") or "careful" not in cfg:
         raise ValueError("Run sahih.select_v2 before staging")
-    files = {"README.md": Path("MODEL_CARD.md"), "LICENSE": Path("LICENSE"),
-             "THIRD_PARTY_LICENSE": Path("THIRD_PARTY_LICENSE"),
-             "config.json": src / "config.json", "primary.safetensors": src / "primary.safetensors"}
+    files = {
+        "README.md": Path("MODEL_CARD.md"),
+        "LICENSE": Path("LICENSE"),
+        "THIRD_PARTY_LICENSE": Path("THIRD_PARTY_LICENSE"),
+        "config.json": src / "config.json",
+        "primary.safetensors": src / "primary.safetensors",
+    }
     if cfg["mini_share"]:
         files["mini.safetensors"] = src / "mini.safetensors"
     out.mkdir(exist_ok=True, parents=True)
-    if set(p.name for p in out.iterdir()) - files.keys() - {"SHA256SUMS"}:
+    if {p.name for p in out.iterdir()} - files.keys() - {"SHA256SUMS"}:
         raise ValueError("Unexpected files in artifacts/release-v2. Inspect before uploading.")
     checksums = []
     for filename, path in files.items():

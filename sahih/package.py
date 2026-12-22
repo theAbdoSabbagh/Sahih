@@ -17,7 +17,7 @@ def package():
         "LICENSE": Path("LICENSE"),
         "THIRD_PARTY_LICENSE": Path("THIRD_PARTY_LICENSE"),
     }
-    if set(p.name for p in out.iterdir()) - files.keys():
+    if {p.name for p in out.iterdir()} - files.keys():
         raise ValueError("Unexpected release files. Inspect artifacts/release before uploading.")
     for dest, src in files.items():
         copyfile(src, out / dest)
