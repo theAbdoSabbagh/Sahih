@@ -1,4 +1,4 @@
-"""Load just the frozen base and the selected Sahih adapter."""
+"""Load Sahih v2 or an explicit v1 adapter folder."""
 import argparse
 from pathlib import Path
 
@@ -8,9 +8,13 @@ from safetensors.torch import load_file
 from .model import Corrector, read
 
 
-def load(folder=Path("artifacts")):
+def load(folder=Path("artifacts/v2")):
     torch.set_num_threads(4)
-    model = Corrector(read(folder / "config.json"))
+    cfg = read(folder / "config.json")
+    if cfg.get("version") == 2:
+        from .decode import load_tagger
+        return load_tagger(folder, cfg)
+    model = Corrector(cfg)
     model.adapter.load_state_dict(load_file(folder / "adapter.safetensors"))
     return model.eval()
 
@@ -22,7 +26,7 @@ def correct(model, text):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("texts", nargs="+")
-    parser.add_argument("--folder", type=Path, default=Path("artifacts"))
+    parser.add_argument("--folder", type=Path, default=Path("artifacts/v2"))
     args = parser.parse_args()
     model = load(args.folder)
     for sentence in args.texts:

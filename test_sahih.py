@@ -34,7 +34,7 @@ class Splits(unittest.TestCase):
 class Inference(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.model = load()
+        cls.model = load(Path("artifacts"))
 
     def test_untouched(self):
         text = "صباح الخير!  2026\nHello."
