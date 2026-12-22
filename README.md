@@ -92,3 +92,39 @@ We cached masked states with up to 64 tokens of context including special tokens
 Training used an RTX 3060 laptop GPU, PyTorch 2.7.1+cu128, AdamW, learning rate 0.003, batches of 96 and 10 epochs. The best development cross-entropy was 0.2875 at epoch 8. Python sampling and PyTorch initialization and shuffling are seeded. Device and library differences can change results.
 
 ![Training and development loss by epoch](reports/loss.png)
+
+## Evaluation
+
+| System | Word errors ↓ | WER ↓ | Exact sentences ↑ | Clean references changed ↓ |
+|---|---:|---:|---:|---:|
+| Copy input | 2,763 | 5.42% | 0 (0.00%) | 0 (0.00%) |
+| Frozen Arabic BERT Mini | 2,309 | 4.53% | 328 (16.40%) | 24 (1.20%) |
+| Sahih | 2,244 | **4.41%** | **371 (18.55%)** | 14 (0.70%) |
+
+![Word error and exact match percentages](reports/results.png)
+
+WER divides total whitespace-word Levenshtein distance by 50,931 reference words. Exact match compares whole strings. We scored every error in each test pair, including unsupported edits. Copy scores zero exact matches by construction. A separate pass through the 2,000 reference texts checks unnecessary changes, assuming each reference is correct.
+
+The frozen model uses the same masks and candidate list without learned updates. For each system we tried integer copy bonuses 0–8, minimizing total word errors on the 1,000 development inputs plus their 1,000 references. Ties favor smaller bonuses. The frozen model selected 6 and Sahih selected 2. The adapter saved 65 word errors over the calibrated base. This modest difference comes from one split and one seed.
+
+[Raw test counts and development sweep](reports/metrics.json) · [Loss history](reports/loss.csv) · [Model card](MODEL_CARD.md)
+
+### Limitations
+
+- Only 27 standalone forms can change. Insertions, deletions, reordering and broad agreement repair are unsupported. Clitics and diacritics can block matching.
+- Independent substitutions can conflict or change meaning. Review every suggestion.
+- The sample contains only erroneous inputs and may include artificial patterns. Dialects, specialist prose and naturally occurring mistakes remain unvalidated.
+
+## License and citation
+
+[MIT](LICENSE) covers Sahih code and the adapter. The dataset card lists MIT. The [Arabic-BERT repository](https://github.com/alisafaya/Arabic-BERT/blob/master/LICENSE) has an [MIT notice](THIRD_PARTY_LICENSE). Its Hugging Face card lacks explicit weight licensing metadata. Base weights and raw data are downloaded separately and excluded from the release.
+
+Please cite the [dataset](https://doi.org/10.57967/hf/8000), the [Arabic-BERT authors](https://github.com/alisafaya/Arabic-BERT) and the Sahih commit you used.
+
+```bibtex
+@software{sahih2026,
+  author = {{Sahih contributors}},
+  title = {Sahih: A small Arabic function-word correction adapter},
+  year = {2026}
+}
+```
