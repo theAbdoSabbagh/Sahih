@@ -38,7 +38,7 @@ font:inherit;margin:1rem 0;cursor:pointer}output{overflow-wrap:anywhere}
 <h1>صحيح <small>Sahih</small></h1>
 <p>اقتراحات لتصحيح بعض حروف الجر والكلمات الشائعة. راجع النتيجة قبل اعتمادها.</p>
 <form><label for="sentence">النص</label>
-<textarea required maxlength="500" rows="3" id="sentence">ذهبت في المدرسة صباحا.</textarea>
+<textarea required maxlength="500" rows="3" id="sentence">أبحث من كتاب جديد.</textarea>
 <button>اقترح تصحيحًا</button></form>
 <label for="result">الاقتراح</label><output id="result" aria-live="polite"></output>
 <script>
