@@ -1,4 +1,4 @@
-"""Create a dedicated Hub directory containing only selected deltas and metadata."""
+"""Create a dedicated Hub directory containing selected deltas, metadata and inference code."""
 
 import hashlib
 import json
@@ -20,12 +20,30 @@ def package():
     }
     if cfg["mini_share"]:
         files["mini.safetensors"] = src / "mini.safetensors"
+    files["requirements.txt"] = Path("requirements.txt")
+    for name in (
+        "__init__.py",
+        "download.py",
+        "model.py",
+        "edits.py",
+        "tagger.py",
+        "decode.py",
+        "infer.py",
+        "demo.py",
+        "demo.html",
+    ):
+        files[f"sahih/{name}"] = Path("sahih") / name
     out.mkdir(exist_ok=True, parents=True)
-    if {p.name for p in out.iterdir()} - files.keys() - {"SHA256SUMS"}:
+    if (
+        {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()}
+        - files.keys()
+        - {"SHA256SUMS"}
+    ):
         raise ValueError("Unexpected files in artifacts/release-v2. Inspect before uploading.")
     checksums = []
     for filename, path in files.items():
         dest = out / filename
+        dest.parent.mkdir(parents=True, exist_ok=True)
         copyfile(path, dest)
         digest = hashlib.sha256(dest.read_bytes()).hexdigest()
         checksums.append(f"{digest}  {filename}")
