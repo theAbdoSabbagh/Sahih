@@ -32,3 +32,11 @@ if __name__ == "__main__":
     for split in ("train", "validation"):
         dataset(split)
     base()
+
+MEDIUM = "asafaya/bert-medium-arabic"
+MEDIUM_REV = "231aafad19edf94428ab270742008ca5bd334e8e"
+
+
+def medium():
+    for name in ("config.json", "vocab.txt", "tokenizer_config.json", "model.safetensors"):
+        fetch(MEDIUM, MEDIUM_REV, name, "medium")
