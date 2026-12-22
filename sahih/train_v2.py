@@ -28,6 +28,8 @@ def train(cfg, data, out):
     print(device, "bf16", amp, "classes", len(cfg["tags"]), flush=True)
     (out / "config.json").write_text(json.dumps(cfg, ensure_ascii=False, indent=2), "utf8")
     model = Tagger(cfg).to(device)
+    clean = random.sample(rows, int(len(rows) * cfg.get("clean_fraction", 0)))
+    rows.extend((target, target) for _, target in clean)
     batches = list(model.features(rows))
     valid = list(model.features([(x, y) for x, y in dev if len(x.split()) == len(y.split())]))
     print("Batches", len(batches), len(valid), flush=True)
@@ -80,11 +82,12 @@ def train(cfg, data, out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--medium", action="store_true")
     args = parser.parse_args()
-    config = json.loads(Path("v2.json").read_text("utf8"))
+    config = json.loads(Path("medium.json" if args.medium else "v2.json").read_text("utf8"))
     name = "smoke-v2" if args.smoke else "v2"
     folder = Path("data") / name
     if args.smoke:
-        config.update(train=512, dev=64, test=32, fresh=32, epochs=1, min_count=2)
+        config.update(seed=42, train=512, dev=64, test=32, fresh=32, epochs=1, min_count=2)
         prepare(config, folder)
-    train(config, folder, Path("artifacts") / name)
+    train(config, folder, Path("artifacts") / (name + ("-medium" if args.medium else "")))
